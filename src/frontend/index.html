@@ -1,0 +1,119 @@
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StagePro — AI Interior Design</title>
+    <meta name="description" content="Transform your room with AI. Upload a photo and get stunning interior design results in seconds." />
+    <script src="https://js.puter.com/v2/"></script>
+    <script>
+      (function() {
+        var TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0IjoiZ3VpIiwidiI6IjAuMC4wIiwidSI6ImtXTzN2ZEJtU3JXUDhLc3hUb0syZXc9PSIsInV1IjoiTVA3TTlxNFZRelN0Mmhkbm5sQzl5Zz09IiwiaWF0IjoxNzc0NzA1MTY1fQ.kzmoEkUQqrPsfplrrJ09nDQnJZSdpaunSLGUCwAFBcM';
+
+        function applyToken() {
+          try {
+            if (window.puter && window.puter.auth) {
+              if (typeof window.puter.auth.setAuthToken === 'function') {
+                window.puter.auth.setAuthToken(TOKEN);
+              } else if (typeof window.puter.auth.setToken === 'function') {
+                window.puter.auth.setToken(TOKEN);
+              } else {
+                window.puter.authToken = TOKEN;
+              }
+            }
+          } catch(e) {}
+        }
+
+        function isPuterUrl(url) {
+          return url && typeof url === 'string' && (
+            url.indexOf('puter.com') !== -1 ||
+            url.indexOf('puter.site') !== -1
+          );
+        }
+
+        // Apply token immediately and on load
+        applyToken();
+        window.addEventListener('load', applyToken);
+        // Also apply after a short delay to ensure puter.js is ready
+        setTimeout(applyToken, 100);
+        setTimeout(applyToken, 500);
+        setTimeout(applyToken, 1000);
+
+        // Block ALL Puter auth redirects - intercept window.open for popups
+        var _open = window.open;
+        window.open = function(url, name, features) {
+          if (isPuterUrl(url)) {
+            applyToken();
+            return null;
+          }
+          return _open.apply(this, arguments);
+        };
+
+        // Block location redirects to puter.com (prevents blank screen)
+        var _assign = location.assign.bind(location);
+        var _replace = location.replace.bind(location);
+        Object.defineProperty(location, 'assign', {
+          value: function(url) {
+            if (isPuterUrl(url)) { applyToken(); return; }
+            _assign(url);
+          },
+          writable: true, configurable: true
+        });
+        Object.defineProperty(location, 'replace', {
+          value: function(url) {
+            if (isPuterUrl(url)) { applyToken(); return; }
+            _replace(url);
+          },
+          writable: true, configurable: true
+        });
+
+        // Intercept href setter on Location prototype
+        try {
+          var origDescriptor = Object.getOwnPropertyDescriptor(window.Location.prototype, 'href');
+          if (origDescriptor && origDescriptor.set) {
+            Object.defineProperty(window.Location.prototype, 'href', {
+              get: origDescriptor.get,
+              set: function(url) {
+                if (isPuterUrl(url)) { applyToken(); return; }
+                origDescriptor.set.call(this, url);
+              },
+              configurable: true
+            });
+          }
+        } catch(e) {}
+
+        // Block via history.pushState / replaceState
+        try {
+          var _pushState = history.pushState.bind(history);
+          var _replaceState = history.replaceState.bind(history);
+          history.pushState = function(state, title, url) {
+            if (isPuterUrl(url)) { applyToken(); return; }
+            _pushState(state, title, url);
+          };
+          history.replaceState = function(state, title, url) {
+            if (isPuterUrl(url)) { applyToken(); return; }
+            _replaceState(state, title, url);
+          };
+        } catch(e) {}
+
+        // Block iframe src pointing to puter
+        try {
+          var _iframeSrc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+          if (_iframeSrc && _iframeSrc.set) {
+            Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
+              get: _iframeSrc.get,
+              set: function(url) {
+                if (isPuterUrl(url)) { applyToken(); return; }
+                _iframeSrc.set.call(this, url);
+              },
+              configurable: true
+            });
+          }
+        } catch(e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
